@@ -1,14 +1,15 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**",
-      "backend/**",
-      "README.md",
-      ".firebaserc",
-      "*.log"
-    ]
+  "ignore": [
+    "firebase.json",
+    "**/.*",
+    "**/node_modules/**",
+    "backend/**",
+    "admin/chave-privada-firebase.json",
+    "README.md",
+    ".firebaserc",
+    "*.log"
+  ]
   }
 }
