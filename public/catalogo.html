@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <style>html.aguardando-auth body { visibility: hidden; }</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catálogo de Produtos — Save &amp; Share</title>
+    <link rel="icon" href="../imagens/logo-circulo.png">
+    <link rel="stylesheet" href="../pages/catalogo/catalogo.css">
+</head>
+<body class="body-app">
+
+    <!-- CABEÇALHO SUPERIOR (MESMA IDENTIDADE DA HOME) -->
+    <header class="main-header">
+        <div class="header-container">
+            
+            <!-- Marca e Localização -->
+            <div class="header-brand-location">
+                <a href="home.html" class="brand-logo">
+                    <div class="brand-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-title">Save <strong>&amp;</strong> Share</span>
+                        <span class="brand-subtitle">Marketplace Sustentável</span>
+                    </div>
+                </a>
+
+                <div class="header-divider"></div>
+
+                <!-- Badge de Endereço -->
+                <div class="location-badge" id="location-badge" title="Alterar endereço">
+                    <div class="location-icon-circle">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                    <div class="location-details">
+                        <span class="location-label">Entregar em</span>
+                        <div class="location-value-row">
+                            <span id="location-text">Carregando endereço...</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Busca Central -->
+            <form class="search-form" id="search-form">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#757575" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" name="q" id="search-input" class="search-input" placeholder="Buscar produtos... (ex: Banana, Pão)">
+                    <button type="submit" class="btn-search-submit">Buscar</button>
+                </div>
+            </form>
+
+            <!-- Ações do Usuário -->
+            <div class="header-actions">
+                <a href="meus_pedidos.html" class="header-action-link" id="btn-meus-pedidos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Pedidos</span>
+                </a>
+
+                <a href="pedidos-recebidos.html" class="header-action-link" id="btn-pedidos-recebidos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Recebidos</span>
+                </a>
+
+                <a href="meusprodutos.html" class="header-action-link" id="btn-meus-produtos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 7H4a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1z"></path>
+                        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+                    </svg>
+                    <span>Produtos</span>
+                </a>
+
+                <a href="carrinho.html" class="header-cart-btn" aria-label="Carrinho">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span>Carrinho</span>
+                    <span class="cart-badge" id="cart-badge" style="display:none;">0</span>
+                </a>
+
+                <a href="perfil.html" class="header-profile-btn" aria-label="Perfil">
+                    <div class="avatar-initials" id="user-initials">US</div>
+                    <div class="profile-info">
+                        <span class="greeting">Olá,</span>
+                        <span class="user-name" id="user-name">...</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Barra Secundária de Navegação -->
+        <nav class="sub-nav">
+            <div class="sub-nav-container">
+                <div class="nav-tabs">
+                    <button type="button" class="nav-tab active" data-categoria="todos">Todos os Produtos</button>
+                    <button type="button" class="nav-tab" data-categoria="promocoes">
+                        Promoções <span class="tab-pill">Ofertas</span>
+                    </button>
+                    <button type="button" class="nav-tab" data-categoria="padaria">Padaria</button>
+                    <button type="button" class="nav-tab" data-categoria="hortifruti">Hortifruti</button>
+                </div>
+                <a href="home.html" class="view-all-link">&lsaquo; Voltar ao início</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL DO CATÁLOGO -->
+    <main class="app-container">
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb" aria-label="Navegação estrutural">
+            <a href="/public/home.html">Início</a>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-current">Catálogo de Produtos</span>
+        </nav>
+
+        <!-- Layout em 2 Colunas (Sidebar de Filtros + Grid de Produtos) -->
+        <div class="catalog-layout">
+
+            <!-- COLUNA ESQUERDA: SIDEBAR DE FILTROS -->
+            <aside class="filters-sidebar">
+                
+                <!-- Filtro por Categorias com Contadores -->
+                <div class="filter-group">
+                    <h3 class="filter-group-title">CATEGORIAS</h3>
+                    <ul class="category-filter-list" id="sidebar-categories">
+                        <li>
+                            <button type="button" class="sidebar-cat-btn active" data-categoria="todos">
+                                <span>Todos</span>
+                                <span class="cat-count-badge" id="count-todos">0</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-cat-btn" data-categoria="promocoes">
+                                <span>Promoções</span>
+                                <span class="cat-count-badge" id="count-promocoes">0</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-cat-btn" data-categoria="padaria">
+                                <span>Padaria</span>
+                                <span class="cat-count-badge" id="count-padaria">0</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-cat-btn" data-categoria="hortifruti">
+                                <span>Hortifruti</span>
+                                <span class="cat-count-badge" id="count-hortifruti">0</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <hr class="filter-divider">
+
+                <!-- Filtro Dinâmico por Comerciante -->
+                <div class="filter-group">
+                    <h3 class="filter-group-title">COMERCIANTE</h3>
+                    <div class="merchant-filter-list" id="sidebar-merchants">
+                        <label class="radio-option">
+                            <input type="radio" name="comerciante" value="todos" checked>
+                            <span>Todos os comerciantes</span>
+                        </label>
+                        <!-- Lojas carregadas via JS -->
+                    </div>
+                </div>
+
+                <!-- Botão Limpar Filtros -->
+                <button type="button" class="btn-clear-filters" id="btn-limpar-filtros">
+                    Limpar filtros
+                </button>
+            </aside>
+
+            <!-- COLUNA DIREITA: CABEÇALHO DO CATÁLOGO + GRADE -->
+            <section class="catalog-content">
+                <div class="catalog-topbar">
+                    <div>
+                        <h1 class="catalog-title">Catálogo de Produtos</h1>
+                        <p class="catalog-subtitle" id="catalog-count-label">Carregando produtos disponíveis...</p>
+                    </div>
+
+                    <div class="sort-control">
+                        <label for="sort-select">Ordenar por:</label>
+                        <select id="sort-select" class="sort-select">
+                            <option value="relevancia">Mais recentes</option>
+                            <option value="maior-preco">Maior preço</option>
+                            <option value="menor-preco">Menor preço</option>
+                            <option value="az">Nome (A - Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="products-list" id="products-container">
+                    <p class="empty-message">Carregando produtos...</p>
+                </div>
+
+            </section>
+        </div>
+
+    </main>
+
+    <!-- RODAPÉ MINIMALISTA -->
+    <footer class="main-footer">
+        <div class="footer-container">
+            <span>&copy; 2026 Save &amp; Share</span>
+            <nav class="footer-links">
+                <a href="home.html">Início</a>
+                <a href="catalogo.html">Catálogo</a>
+                <a href="perfil.html">Conta</a>
+            </nav>
+        </div>
+    </footer>
+
+    <!-- MODAL DE SELEÇÃO DE QUANTIDADE -->
+    <div class="modal-overlay" id="modal-carrinho" style="display: none;">
+        <div class="modal-content">
+            <button type="button" class="modal-close" id="modal-close">&times;</button>
+            <h3 id="modal-produto-nome" class="modal-title">Nome do Produto</h3>
+            <p id="modal-produto-preco" class="modal-price">R$ 0,00</p>
+            
+            <div class="modal-qtd-container">
+                <label>Quantidade:</label>
+                <div class="quantidade-seletor">
+                    <button type="button" class="btn-qtd" id="btn-modal-diminuir">−</button>
+                    <span class="qtd-valor" id="modal-qtd-valor">1</span>
+                    <button type="button" class="btn-qtd" id="btn-modal-aumentar">+</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn-adicionar-carrinho" id="btn-modal-confirmar" style="width: 100%; margin-top: 20px;">
+                Confirmar e Adicionar
+            </button>
+        </div>
+    </div>
+
+    <script type="module" src="/pages/catalogo/catalogo.js"></script>
+</body>
+</html>
