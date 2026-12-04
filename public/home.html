@@ -4,91 +4,217 @@
     <style>html.aguardando-auth body { visibility: hidden; }</style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Home</title>
+    <title>Save & Share — Marketplace Sustentável</title>
     <link rel="icon" href="../imagens/logo-circulo.png">
-    <link rel="stylesheet" href="../base.css">
     <link rel="stylesheet" href="../pages/home/home.css">
 </head>
 <body class="body-app">
-<main class="app-container">
 
-    <header class="home-header">
-        <div class="header-top-row">
-            <div class="user-info">
-                <p class="greeting">Olá,</p>
-                <h2 class="user-name" id="user-name">...</h2>
+    <!-- CABEÇALHO SUPERIOR (ESTILO MARKETPLACE) -->
+    <header class="main-header">
+        <div class="header-container">
+            
+            <!-- Marca e Localização -->
+            <div class="header-brand-location">
+                <a href="/public/home.html" class="brand-logo">
+                    <div class="brand-icon">
+<img width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"src="../imagens/logo-circulo.png" alt="">
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-title">Save <strong>&</strong> Share</span>
+                        <span class="brand-subtitle">Marketplace Sustentável</span>
+                    </div>
+                </a>
 
-                <div class="location-badge" id="location-badge">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span id="location-text">Carregando endereço...</span>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+                <div class="header-divider"></div>
+
+                <!-- Badge de Endereço -->
+                <div class="location-badge" id="location-badge" title="Alterar endereço">
+                    <div class="location-icon-circle">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                    </div>
+                    <div class="location-details">
+                        <span class="location-label">Entregar em</span>
+                        <div class="location-value-row">
+                            <span id="location-text">Carregando endereço...</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="header-actions">
-                <a href="/public/meus_pedidos.html" class="header-btn" id="btn-meus-pedidos" aria-label="Meus Pedidos" style="display:none;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20 7H4a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1z"></path>
-                        <path d="M16 3v4M8 3v4M3 11h18"></path>
+            <!-- Barra de Busca Central -->
+            <form class="search-form" id="search-form">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#757575" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
+                    <input type="text" name="q" id="search-input" class="search-input" placeholder="Buscar produtos... (ex: Banana, Pão)">
+                    <button type="submit" class="btn-search-submit">Buscar</button>
+                </div>
+            </form>
+
+            <!-- Ações do Usuário -->
+            <div class="header-actions">
+                <!-- Botões condicionais por perfil -->
+                <a href="/public/meus_pedidos.html" class="header-action-link" id="btn-meus-pedidos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Pedidos</span>
                 </a>
 
-                <a href="/public/pedidos-recebidos.html" class="header-btn" id="btn-pedidos-recebidos" aria-label="Pedidos Recebidos" style="display:none;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <a href="/public/pedidos-recebidos.html" class="header-action-link" id="btn-pedidos-recebidos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
+                    <span>Recebidos</span>
                 </a>
-                <a href="/public/meusprodutos.html" class="header-btn" id="btn-meus-produtos" aria-label="Meus Produtos" style="display:none;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+                <a href="/public/meusprodutos.html" class="header-action-link" id="btn-meus-produtos" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20 7H4a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1z"></path>
                         <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
                     </svg>
+                    <span>Produtos</span>
                 </a>
 
-                <a href="/public/carrinho.html" class="header-btn" aria-label="Carrinho">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <!-- Botão Carrinho -->
+                <a href="/public/carrinho.html" class="header-cart-btn" aria-label="Carrinho">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <circle cx="9" cy="21" r="1"></circle>
                         <circle cx="20" cy="21" r="1"></circle>
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                     </svg>
+                    <span>Carrinho</span>
                     <span class="cart-badge" id="cart-badge" style="display:none;">0</span>
                 </a>
 
-                <a href="/public/perfil.html" class="header-btn" aria-label="Perfil">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
+                <!-- Perfil com Iniciais -->
+                <a href="/public/perfil.html" class="header-profile-btn" aria-label="Perfil">
+                    <div class="avatar-initials" id="user-initials">US</div>
+                    <div class="profile-info">
+                        <span class="greeting">Olá,</span>
+                        <span class="user-name" id="user-name">...</span>
+                    </div>
                 </a>
             </div>
         </div>
 
-        <form class="search-form" id="search-form">
-            <div class="search-input-wrapper">
-                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#757575" stroke-width="2">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="text" name="q" id="search-input" class="search-input" placeholder="Buscar produtos...">
+        <!-- Barra Secundária de Navegação (Categorias) -->
+        <nav class="sub-nav">
+            <div class="sub-nav-container" id="categories-nav">
+                <div class="nav-tabs">
+                    <button type="button" class="nav-tab active" data-categoria="todos">Todos os Produtos</button>
+                    <button type="button" class="nav-tab" data-categoria="promocoes">
+                        Promoções <span class="tab-pill">Ofertas</span>
+                    </button>
+                    <button type="button" class="nav-tab" data-categoria="padaria">Padaria</button>
+                    <button type="button" class="nav-tab" data-categoria="hortifruti">Hortifruti</button>
+                </div>
+                <a href="#catalogo" class="view-all-link">Ver catálogo completo &rsaquo;</a>
             </div>
-        </form>
+        </nav>
     </header>
 
-    <nav class="categories-nav" id="categories-nav">
-        <button type="button" class="category-chip active" data-categoria="todos">Todos</button>
-        <button type="button" class="category-chip" data-categoria="promocoes">Promoções</button>
-        <button type="button" class="category-chip" data-categoria="padaria">Padaria</button>
-        <button type="button" class="category-chip" data-categoria="hortifruti">Hortifruti</button>
-    </nav>
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="app-container">
 
-    <section class="products-section">
-        <h3 class="section-title">Produtos próximos</h3>
-        <div class="products-list" id="products-container">
-            <p class="empty-message">Carregando produtos...</p>
+        <!-- BANNER HERO E PAINEL DE RESUMO -->
+        <section class="hero-banner">
+            <div class="hero-left">
+                <div class="hero-location-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>Disponível na região de <strong id="hero-location-text">sua cidade</strong></span>
+                </div>
+                <h1 class="hero-title">Alimentos frescos, preços acessíveis e menos desperdício perto de você.</h1>
+                <p class="hero-subtitle">
+                    Conectamos você a comerciantes locais como o <strong id="hero-featured-store">comércio local</strong> para aproveitar frutas, legumes e itens de padaria em ótimas condições de consumo.
+                </p>
+                <div class="hero-cta-group">
+                    <a href="#catalogo" class="btn-hero-primary">Explorar Catálogo</a>
+                    <button type="button" class="btn-hero-secondary" id="btn-hero-promocoes">Ver Promoções</button>
+                </div>
+            </div>
+
+            <div class="hero-right">
+                <div class="hero-stats-grid">
+                    <!-- Card Comerciante Destaque -->
+                    <div class="stat-card">
+                        <span class="stat-label">COMERCIANTE PARCEIRO</span>
+                        <strong class="stat-value-text" id="stat-featured-store">Carregando...</strong>
+                        <span class="stat-status-online">&bull; Aberto agora</span>
+                    </div>
+
+                    <!-- Card Menor Preço Dinâmico -->
+                    <div class="stat-card">
+                        <span class="stat-label">A PARTIR DE</span>
+                        <strong class="stat-value-price" id="stat-min-price">R$ --,--</strong>
+                        <span class="stat-sub">Produtos frescos</span>
+                    </div>
+                </div>
+
+                <!-- Card Categorias -->
+                <div class="stat-card stat-card-full">
+                    <div>
+                        <span class="stat-label">Categorias disponíveis</span>
+                        <p class="stat-categories-list">Todos &bull; Promoções &bull; Padaria &bull; Hortifruti</p>
+                    </div>
+                    <span class="stat-badge-pill">4 categorias</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEÇÃO DE PRODUTOS -->
+        <section class="products-section" id="catalogo">
+            <div class="section-header-bar">
+                <div>
+                    <h2 class="section-title">Produtos próximos</h2>
+                    <p class="section-subtitle">Exibindo itens disponíveis próximos a <strong id="section-location-text">seu endereço</strong></p>
+                </div>
+
+                <!-- Filtros Rápidos em Pílulas -->
+                <div class="quick-filter-pills" id="quick-categories-nav">
+                    <button type="button" class="category-chip active" data-categoria="todos">Todos</button>
+                    <button type="button" class="category-chip" data-categoria="promocoes">Promoções</button>
+                    <button type="button" class="category-chip" data-categoria="padaria">Padaria</button>
+                    <button type="button" class="category-chip" data-categoria="hortifruti">Hortifruti</button>
+                </div>
+            </div>
+
+            <div class="products-list" id="products-container">
+                <p class="empty-message">Carregando produtos...</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- RODAPÉ -->
+    <footer class="main-footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    </svg>
+                </span>
+                <strong>Save & Share</strong> &mdash; Conectando consumidores e comerciantes contra o desperdício de alimentos.
+            </div>
+            <div class="footer-links">
+                <a href="/public/home.html">Início</a>
+                <a href="#catalogo">Catálogo</a>
+                <a href="/public/perfil.html">Minha Conta</a>
+            </div>
         </div>
-    </section>
+    </footer>
 
-    <!-- Modal de Seleção de Quantidade -->
+    <!-- MODAL DE SELEÇÃO DE QUANTIDADE -->
     <div class="modal-overlay" id="modal-carrinho" style="display: none;">
         <div class="modal-content">
             <button type="button" class="modal-close" id="modal-close">&times;</button>
@@ -110,7 +236,6 @@
         </div>
     </div>
 
-</main>
-<script type="module" src="/pages/home/home.js"></script>
+    <script type="module" src="/pages/home/home.js"></script>
 </body>
 </html>

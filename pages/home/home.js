@@ -14,19 +14,29 @@ import {
 
 // ELEMENTOS DA DOM
 const nomeElemento = document.getElementById("user-name");
+const iniciaisElemento = document.getElementById("user-initials");
 const badgeElemento = document.getElementById("location-badge");
 const textoLocalizacao = document.getElementById("location-text");
+const heroLocationText = document.getElementById("hero-location-text");
+const sectionLocationText = document.getElementById("section-location-text");
 const containerProdutos = document.getElementById("products-container");
+const cartBadgeElemento = document.getElementById("cart-badge");
 
+const heroFeaturedStore = document.getElementById("hero-featured-store");
+const statFeaturedStore = document.getElementById("stat-featured-store");
+const statMinPrice = document.getElementById("stat-min-price");
+const btnHeroPromocoes = document.getElementById("btn-hero-promocoes");
+
+// Botões de perfil
 const botaoMeusPedidos = document.getElementById("btn-meus-pedidos");
 const botaoPedidosRecebidos = document.getElementById("btn-pedidos-recebidos");
 const botaoMeusProdutos = document.getElementById("btn-meus-produtos");
 
+// Busca e Filtros
 const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
-const categoriesNav = document.getElementById("categories-nav");
 
-// ELEMENTOS DO MODAL
+// Elementos do Modal
 const modal = document.getElementById("modal-carrinho");
 const modalFechar = document.getElementById("modal-close");
 const modalNome = document.getElementById("modal-produto-nome");
@@ -45,34 +55,54 @@ let categoriaAtiva = "todos";
 const { usuario, dados } = await protegerPagina({ tipos: ["cliente", "comerciante"] });
 let usuarioLogado = usuario;
 
+// Gera as iniciais do nome para o avatar do cabeçalho
+function gerarIniciais(nome) {
+    if (!nome) return "US";
+    const partes = nome.trim().split(" ");
+    if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
 // INICIALIZAÇÃO E PERFIS
 try {
     if (dados) {
-        nomeElemento.textContent = dados.nome || "Usuário";
+        const nomeUsuario = dados.nome || "Usuário";
+        nomeElemento.textContent = nomeUsuario;
+        if (iniciaisElemento) iniciaisElemento.textContent = gerarIniciais(nomeUsuario);
+
         document.body.classList.remove("tema-comerciante", "tema-entregador");
 
         if (dados.tipo_usuario === "comerciante") {
             if (botaoMeusProdutos) botaoMeusProdutos.style.display = "flex";
             if (botaoPedidosRecebidos) botaoPedidosRecebidos.style.display = "flex";
             document.body.classList.add("tema-comerciante");
-
         } else if (dados.tipo_usuario === "cliente") {
             if (botaoMeusPedidos) botaoMeusPedidos.style.display = "flex";
-
-        } else if (dados.tipo_usuario === "entregador") {
-            const botaoEntregas = document.getElementById("btn-entregas");
-            if (botaoEntregas) botaoEntregas.style.display = "flex";
-            document.body.classList.add("tema-entregador");
         }
-    } else {
-        nomeElemento.textContent = "Usuário";
     }
 } catch (erro) {
     console.error("Erro ao processar dados do usuário:", erro);
     nomeElemento.textContent = "Usuário";
 }
 
-// PREVENIR RECARREGAMENTO NO FORM DE BUSCA
+// Atualiza o contador de itens no ícone do carrinho
+async function atualizarBadgeCarrinho() {
+    try {
+        const docCarrinho = await getDoc(doc(db, "carrinhos", usuarioLogado.uid));
+        if (docCarrinho.exists()) {
+            const itens = docCarrinho.data().itens || [];
+            const totalItens = itens.reduce((acc, item) => acc + (Number(item.quantidade) || 0), 0);
+            if (totalItens > 0 && cartBadgeElemento) {
+                cartBadgeElemento.textContent = totalItens;
+                cartBadgeElemento.style.display = "inline-block";
+            }
+        }
+    } catch (e) {
+        console.error("Erro ao atualizar badge do carrinho:", e);
+    }
+}
+await atualizarBadgeCarrinho();
+
 if (searchForm) {
     searchForm.addEventListener("submit", (e) => e.preventDefault());
 }
@@ -86,20 +116,15 @@ function atualizarPrecoModal() {
         modalPreco.textContent = `R$ ${precoUnitario.toFixed(2).replace(".", ",")}`;
     } else {
         const precoTotal = precoUnitario * quantidadeSelecionada;
-        const precoUnitarioFormatado = precoUnitario.toFixed(2).replace(".", ",");
-        const precoTotalFormatado = precoTotal.toFixed(2).replace(".", ",");
-
-        modalPreco.textContent = `${quantidadeSelecionada}x R$ ${precoUnitarioFormatado} = R$ ${precoTotalFormatado}`;
+        modalPreco.textContent = `${quantidadeSelecionada}x R$ ${precoUnitario.toFixed(2).replace(".", ",")} = R$ ${precoTotal.toFixed(2).replace(".", ",")}`;
     }
 }
 
 function abrirModal(produtoId, produto) {
     produtoSelecionado = { id: produtoId, ...produto };
     quantidadeSelecionada = 1;
-
     modalNome.textContent = produto.nome;
     modalQtd.textContent = quantidadeSelecionada;
-
     atualizarPrecoModal();
     modal.style.display = "flex";
 }
@@ -163,15 +188,14 @@ async function adicionarAoCarrinho(produtoId, produto, quantidade) {
             atualizado_em: new Date()
         });
 
+        await atualizarBadgeCarrinho();
         mostrarToast(`${quantidade}x ${produto.nome} adicionado ao carrinho!`, "sucesso");
-
     } catch (erro) {
         console.error("Erro ao adicionar ao carrinho:", erro);
         mostrarToast("Não foi possível adicionar ao carrinho.", "erro");
     }
 }
 
-// CARREGAMENTO E FILTRAGEM DE PRODUTOS
 // CARREGAMENTO E FILTRAGEM DE PRODUTOS
 async function carregarProdutosDisponiveis() {
     try {
@@ -186,7 +210,7 @@ async function carregarProdutosDisponiveis() {
             return;
         }
 
-        // Pré-carrega nomes das lojas em paralelo
+        // Busca os nomes das lojas parceiras
         const comercianteIds = [...new Set(
             resultado.docs.map(d => d.data().comerciante_id).filter(Boolean)
         )];
@@ -197,10 +221,10 @@ async function carregarProdutosDisponiveis() {
                 try {
                     const docLoja = await getDoc(doc(db, "lojas", comercianteId));
                     cacheLojas[comercianteId] = docLoja.exists()
-                        ? (docLoja.data().nome_loja || "Loja")
-                        : "Loja";
+                        ? (docLoja.data().nome_loja || "Loja Parceira")
+                        : "Loja Parceira";
                 } catch {
-                    cacheLojas[comercianteId] = "Loja";
+                    cacheLojas[comercianteId] = "Loja Parceira";
                 }
             })
         );
@@ -211,23 +235,29 @@ async function carregarProdutosDisponiveis() {
             .map(docSnap => ({
                 id: docSnap.id,
                 ...docSnap.data(),
-                nomeLoja: cacheLojas[docSnap.data().comerciante_id] || "Loja"
+                nomeLoja: cacheLojas[docSnap.data().comerciante_id] || "Loja Parceira"
             }))
             .filter(produto => {
                 const temEstoque = Number(produto.estoque) > 0;
                 let naoExpirou = true;
                 if (produto.expira_em) {
                     const dataExpira = new Date(produto.expira_em);
-                    if (agora > dataExpira) {
-                        naoExpirou = false; // Expirado!
-                    }
+                    if (agora > dataExpira) naoExpirou = false;
                 }
-
                 return temEstoque && naoExpirou;
             });
 
-        aplicarFiltros();
+        // Preenche estatísticas reais no Banner Hero
+        if (todosProdutos.length > 0) {
+            const menorPreco = Math.min(...todosProdutos.map(p => Number(p.valor)));
+            if (statMinPrice) statMinPrice.textContent = `R$ ${menorPreco.toFixed(2).replace(".", ",")}`;
 
+            const lojaDestaque = todosProdutos[0].nomeLoja;
+            if (statFeaturedStore) statFeaturedStore.textContent = lojaDestaque;
+            if (heroFeaturedStore) heroFeaturedStore.textContent = lojaDestaque;
+        }
+
+        aplicarFiltros();
     } catch (erro) {
         console.error("Erro ao carregar produtos:", erro);
         containerProdutos.innerHTML = `<p class="empty-message">Não foi possível carregar os produtos.</p>`;
@@ -240,7 +270,6 @@ function aplicarFiltros() {
     const produtosFiltrados = todosProdutos.filter(produto => {
         const atendeNome = (produto.nome || "").toLowerCase().includes(termoBusca);
         const atendeCategoria = categoriaAtiva === "todos" || produto.categoria === categoriaAtiva;
-
         return atendeNome && atendeCategoria;
     });
 
@@ -259,19 +288,37 @@ function renderizarProdutos(lista) {
         const card = document.createElement("article");
         card.className = "product-card";
 
+        const badgeCategoria = produto.categoria
+            ? `<span class="badge-cat">${escaparHtml(produto.categoria)}</span>`
+            : "";
+        const badgePromocao = (produto.categoria === "promocoes" || produto.em_promocao)
+            ? `<span class="badge-promo">Promoção</span>`
+            : "";
+
         card.innerHTML = `
-            <div class="product-image-placeholder">
-                <span>Sem imagem</span>
+            <div class="product-image-wrapper">
+                <div class="card-badges">
+                    ${badgeCategoria}
+                    ${badgePromocao}
+                </div>
+                <div class="product-image-placeholder">
+                    <span>Sem imagem</span>
+                </div>
             </div>
-            <div class="product-info">
-                <p class="product-title">${escaparHtml(produto.nome)}</p>
-                <p class="product-description">${escaparHtml(produto.descricao || "")}</p>
-                <p class="product-price">R$ ${Number(produto.valor).toFixed(2).replace(".", ",")}</p>
-                <p class="product-seller">Vendido por: ${escaparHtml(produto.nomeLoja)}</p>
-            </div>
-            <div class="product-acoes">
-                <button type="button" class="btn-adicionar-carrinho" style="width: 100%;">
-                    Adicionar
+            <div class="product-body">
+                <h3 class="product-title">${escaparHtml(produto.nome)}</h3>
+                <p class="product-description">${escaparHtml(produto.descricao || "Produto fresco disponível para retirada ou entrega.")}</p>
+                
+                <div class="product-meta-row">
+                    <div class="product-seller-box">
+                        <span class="seller-label">Vendido por:</span>
+                        <span class="product-seller">${escaparHtml(produto.nomeLoja)}</span>
+                    </div>
+                    <span class="product-price">R$ ${Number(produto.valor).toFixed(2).replace(".", ",")}</span>
+                </div>
+
+                <button type="button" class="btn-adicionar-carrinho">
+                    + Adicionar
                 </button>
             </div>
         `;
@@ -293,53 +340,56 @@ function renderizarProdutos(lista) {
     });
 }
 
-// EVENTOS DE NAVEGAÇÃO E FILTROS
+// SINCRONIZAÇÃO DOS FILTROS (BARRA SUPERIOR + PÍLULAS DO CATÁLOGO)
+function selecionarCategoria(novaCategoria) {
+    categoriaAtiva = novaCategoria;
+
+    document.querySelectorAll(".nav-tab, .category-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.categoria === novaCategoria);
+    });
+
+    aplicarFiltros();
+}
+
+document.querySelectorAll(".nav-tab, .category-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+        selecionarCategoria(btn.dataset.categoria || "todos");
+    });
+});
+
+if (btnHeroPromocoes) {
+    btnHeroPromocoes.addEventListener("click", () => {
+        selecionarCategoria("promocoes");
+        document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
+    });
+}
+
 if (searchInput) {
     searchInput.addEventListener("input", aplicarFiltros);
 }
 
-if (categoriesNav) {
-    categoriesNav.addEventListener("click", (e) => {
-        const chip = e.target.closest(".category-chip");
-        if (!chip) return;
-
-        document.querySelectorAll(".category-chip").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-
-        categoriaAtiva = chip.dataset.categoria || "todos";
-        aplicarFiltros();
-    });
-}
-
 await carregarProdutosDisponiveis();
 
-// CARREGAMENTO DO ENDEREÇO DO USUÁRIO
+// CARREGAMENTO DO ENDEREÇO DO USUÁRIO (REPLICA EM TODOS OS PONTOS DA TELA)
 try {
     const enderecosRef = collection(db, "enderecos");
-    const consultaEndereco = query(
-        enderecosRef,
-        where("usuario_id", "==", usuarioLogado.uid)
-    );
-
+    const consultaEndereco = query(enderecosRef, where("usuario_id", "==", usuarioLogado.uid));
     const resultado = await getDocs(consultaEndereco);
 
     if (resultado.empty) {
         textoLocalizacao.textContent = "Adicionar endereço";
-        badgeElemento.style.cursor = "pointer";
         badgeElemento.addEventListener("click", () => {
             window.location.href = "../../public/cadastro_clienteendereco.html";
         });
     } else {
-        let enderecoDoc = resultado.docs.find((d) => d.data().padrao);
-        if (!enderecoDoc) {
-            enderecoDoc = resultado.docs[0];
-        }
-
+        const enderecoDoc = resultado.docs.find((d) => d.data().padrao) || resultado.docs[0];
         const endereco = enderecoDoc.data();
-        textoLocalizacao.textContent =
-            `${endereco.logradouro || endereco.rua}, ${endereco.numero}`;
+        const textoEndereco = `${endereco.logradouro || endereco.rua}, ${endereco.numero}`;
 
-        badgeElemento.style.cursor = "pointer";
+        textoLocalizacao.textContent = textoEndereco;
+        if (heroLocationText) heroLocationText.textContent = textoEndereco;
+        if (sectionLocationText) sectionLocationText.textContent = textoEndereco;
+
         badgeElemento.addEventListener("click", () => {
             window.location.href = "/public/meus-enderecos.html";
         });
