@@ -3,6 +3,7 @@ import { protegerPagina } from "../shared/guarda.js";
 import { mostrarToast, confirmarAcao } from "../shared/toast.js";
 import { prepararImagem } from "../shared/imagem.js";
 import { escaparHtml } from "../shared/html.js";
+import { gerarCodigo } from "../shared/codigo.js";
 import {
     camposNovaSubmissao,
     mudouConteudo,
@@ -12,6 +13,7 @@ import {
 import {
     collection,
     doc,
+    getDoc,
     updateDoc,
     writeBatch,
     query,
@@ -23,11 +25,11 @@ import {
 const MAX_FOTOS_LOTE = 3;
 
 const ICONES_SVG = {
-    relogio: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px; flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
-    ampulheta: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>`,
-    check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
-    fechar: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
-    alerta: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px; flex-shrink: 0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+    relogio: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+    ampulheta: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>`,
+    check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+    fechar: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
+    alerta: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; flex-shrink: 0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
     removerMini: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
 };
 
@@ -38,10 +40,37 @@ const BADGE_STATUS = {
     legado: { icone: "", texto: "Aguardando migração" }
 };
 
-// ELEMENTOS DA DOM
+const STATUS_PEDIDO_INFO = {
+    aguardando_confirmacao: { classe: "status-aguardando", texto: "Aguardando confirmação" },
+    preparo:  { classe: "status-preparo",  texto: "Em preparo" },
+    entrega:  { classe: "status-entrega",  texto: "Saiu para entrega" },
+    entregue: { classe: "status-entregue", texto: "Entregue" }
+};
+
+// ELEMENTOS DA SIDEBAR E NAVEGAÇÃO UNIFICADA
+const sidebarLojaIniciais = document.getElementById("sidebar-loja-iniciais");
+const sidebarLojaNome = document.getElementById("sidebar-loja-nome");
+const headerVendorName = document.getElementById("header-vendor-name");
+const sidebarPedidosBadge = document.getElementById("sidebar-pedidos-badge");
+
+const navProdutos = document.getElementById("nav-produtos");
+const navPedidos = document.getElementById("nav-pedidos");
+const viewProdutos = document.getElementById("view-produtos");
+const viewPedidos = document.getElementById("view-pedidos");
+
+const topbarTitulo = document.getElementById("topbar-titulo");
+const topbarSubtitulo = document.getElementById("topbar-subtitulo");
+const botaoAdicionar = document.getElementById("btn-adicionar-produto");
+
+// ELEMENTOS DE KPIs
+const kpiProdutosAtivos = document.getElementById("kpi-produtos-ativos");
+const kpiPedidosPendentes = document.getElementById("kpi-pedidos-pendentes");
+const kpiTotalPedidos = document.getElementById("kpi-total-pedidos");
+
+// ELEMENTOS DE PRODUTOS E MODAL
 const listaProdutos = document.getElementById("lista-produtos");
 const mensagemVazia = document.getElementById("mensagem-vazia");
-const botaoAdicionar = document.getElementById("btn-adicionar-produto");
+const tabelaProdutosWrapper = document.getElementById("tabela-produtos-wrapper");
 
 const modal = document.getElementById("modal-produto");
 const modalTitulo = document.getElementById("modal-titulo");
@@ -70,23 +99,89 @@ const botaoRemoverFoto = document.getElementById("btn-remover-foto");
 const campoMidiasInspecao = document.getElementById("midias-inspecao");
 const containerPreviewsInspecao = document.getElementById("lista-previews-inspecao");
 
+// ELEMENTOS DE PEDIDOS
+const gridPedidos = document.getElementById("grid-pedidos");
+
 formulario.noValidate = true;
 
 let capaBase64 = null;
 let inspecaoBase64 = [];
 let produtoEmEdicao = null;
 let usuarioAtual = null;
+let nomeLojaAtual = "Minha Loja";
 
-const { usuario } = await protegerPagina({ tipos: ["comerciante"] });
+const { usuario, dados } = await protegerPagina({ tipos: ["comerciante"] });
 usuarioAtual = usuario;
 
-await carregarProdutos();
+function gerarIniciais(nome) {
+    if (!nome) return "SS";
+    const partes = nome.trim().split(" ");
+    if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
 
-// ---------- LISTAGEM ----------
+async function carregarDadosLoja() {
+    try {
+        const docLoja = await getDoc(doc(db, "lojas", usuarioAtual.uid));
+        if (docLoja.exists() && docLoja.data().nome_loja) {
+            nomeLojaAtual = docLoja.data().nome_loja;
+        } else if (dados?.nome) {
+            nomeLojaAtual = dados.nome;
+        }
+    } catch (e) {
+        console.warn("Erro ao carregar nome da loja:", e);
+    }
 
+    if (sidebarLojaNome) sidebarLojaNome.textContent = nomeLojaAtual;
+    if (sidebarLojaIniciais) sidebarLojaIniciais.textContent = gerarIniciais(nomeLojaAtual);
+    if (headerVendorName) headerVendorName.textContent = `Vendido por: ${nomeLojaAtual}`;
+    if (topbarTitulo) topbarTitulo.textContent = `Gestão de Produtos — ${nomeLojaAtual}`;
+}
+
+// ALTERNÂNCIA DE ABAS NA SIDEBAR
+function alternarAbaComerciante(aba) {
+    const isProdutos = aba === "produtos";
+
+    navProdutos.classList.toggle("active", isProdutos);
+    navPedidos.classList.toggle("active", !isProdutos);
+
+    viewProdutos.style.display = isProdutos ? "block" : "none";
+    viewPedidos.style.display = !isProdutos ? "block" : "none";
+
+    if (isProdutos) {
+        topbarTitulo.textContent = `Gestão de Produtos — ${nomeLojaAtual}`;
+        topbarSubtitulo.textContent = "Cadastre e atualize alimentos disponíveis para venda sustentável.";
+        botaoAdicionar.style.display = "inline-flex";
+    } else {
+        topbarTitulo.textContent = `Pedidos Recebidos — ${nomeLojaAtual}`;
+        topbarSubtitulo.textContent = "Acompanhe e atualize o status dos pedidos da sua loja.";
+        botaoAdicionar.style.display = "none";
+    }
+}
+
+navProdutos.addEventListener("click", () => alternarAbaComerciante("produtos"));
+navPedidos.addEventListener("click", () => alternarAbaComerciante("pedidos"));
+
+// Abre direto em Pedidos se vier com ?aba=pedidos
+const params = new URLSearchParams(window.location.search);
+if (params.get("aba") === "pedidos") {
+    alternarAbaComerciante("pedidos");
+}
+
+// INICIALIZAÇÃO EM PARALELO
+await carregarDadosLoja();
+await Promise.all([
+    carregarProdutos(),
+    carregarPedidos()
+]);
+
+// =========================================================
+// 1. GESTÃO DE PRODUTOS (TABELA + MODAL + CHECKLIST)
+// =========================================================
 async function carregarProdutos() {
-    listaProdutos.innerHTML = `<p class="empty-message">Carregando produtos...</p>`;
+    listaProdutos.innerHTML = `<tr><td colspan="6" class="empty-message">Carregando produtos...</td></tr>`;
     mensagemVazia.style.display = "none";
+    tabelaProdutosWrapper.style.display = "table";
 
     try {
         const consulta = query(
@@ -95,20 +190,25 @@ async function carregarProdutos() {
         );
         const resultado = await getDocs(consulta);
 
+        if (kpiProdutosAtivos) {
+            kpiProdutosAtivos.textContent = `${resultado.size} ${resultado.size === 1 ? "item" : "itens"}`;
+        }
+
         if (resultado.empty) {
             listaProdutos.innerHTML = "";
+            tabelaProdutosWrapper.style.display = "none";
             mensagemVazia.style.display = "block";
             return;
         }
 
         listaProdutos.innerHTML = "";
         resultado.docs.forEach((docSnap) => {
-            listaProdutos.appendChild(criarCardProduto(docSnap.id, docSnap.data()));
+            listaProdutos.appendChild(criarLinhaProduto(docSnap.id, docSnap.data()));
         });
 
     } catch (erro) {
         console.error("Erro ao carregar produtos:", erro);
-        listaProdutos.innerHTML = `<p class="empty-message">Não foi possível carregar seus produtos.</p>`;
+        listaProdutos.innerHTML = `<tr><td colspan="6" class="empty-message">Não foi possível carregar seus produtos.</td></tr>`;
     }
 }
 
@@ -121,7 +221,7 @@ function calcularTempoRestanteComerciante(dataExpiracaoIso) {
 
     if (diffMs <= 0) {
         return {
-            texto: `A aprovação deste produto expirou em ${dataExpira.toLocaleDateString("pt-BR")}. Edite para reenviar.`,
+            texto: `Expirou em ${dataExpira.toLocaleDateString("pt-BR")}. Edite para reenviar.`,
             expirado: true,
             tipoIcone: "fechar"
         };
@@ -133,25 +233,24 @@ function calcularTempoRestanteComerciante(dataExpiracaoIso) {
 
     if (dias > 0) {
         return {
-            texto: `Aprovação válida por mais ${dias} dia(s) e ${horasRestantes}h (expira em ${dataExpira.toLocaleDateString("pt-BR")})`,
+            texto: `Válido por ${dias}d ${horasRestantes}h`,
             expirado: false,
             tipoIcone: "relogio"
         };
     }
 
     return {
-        texto: `Aprovação expira hoje! Restam apenas ${horasRestantes} hora(s)`,
+        texto: `Expira hoje (${horasRestantes}h restantes)`,
         expirado: false,
         tipoIcone: "alerta"
     };
 }
 
-function criarCardProduto(id, produto) {
-    const card = document.createElement("div");
-    card.className = "card-produto";
+function criarLinhaProduto(id, produto) {
+    const tr = document.createElement("tr");
 
     let classeEstoque = "estoque-disponivel";
-    let textoEstoque = `Estoque: ${Number(produto.estoque) || 0} unidades`;
+    let textoEstoque = `${Number(produto.estoque) || 0} un.`;
 
     if (produto.estoque === 0) {
         classeEstoque = "estoque-esgotado";
@@ -165,7 +264,7 @@ function criarCardProduto(id, produto) {
     let iconeBadge = badgeInfo.icone;
     let textoBadge = badgeInfo.texto;
     let classeBadge = `status-${status}`;
-    let avisoExpirado = "";
+    let subAvisoHtml = "";
 
     if (status === "aprovado" && produto.expira_em) {
         const infoValidade = calcularTempoRestanteComerciante(produto.expira_em);
@@ -174,16 +273,15 @@ function criarCardProduto(id, produto) {
             iconeBadge = ICONES_SVG.fechar;
             textoBadge = "Validade Expirada";
             classeBadge = "status-expirado";
-            avisoExpirado = `<p class="obs-expirado" style="color: #c62828; font-size: 12px; margin-top: 4px; font-weight: 500; display: flex; align-items: center;">
-                ${ICONES_SVG.fechar}<span>${escaparHtml(infoValidade.texto)}</span>
-            </p>`;
+            subAvisoHtml = `<span class="validade-sub" style="color: #c62828; font-weight: 600;">${escaparHtml(infoValidade.texto)}</span>`;
         } else {
-            const iconeValidade = ICONES_SVG[infoValidade.tipoIcone] || "";
             const corValidade = infoValidade.tipoIcone === "relogio" ? "#2e7d32" : "#e65100";
-            avisoExpirado = `<p class="obs-validade" style="color: ${corValidade}; font-size: 12px; margin-top: 4px; display: flex; align-items: center;">
-                ${iconeValidade}<span>${escaparHtml(infoValidade.texto)}</span>
-            </p>`;
+            subAvisoHtml = `<span class="validade-sub" style="color: ${corValidade};">${escaparHtml(infoValidade.texto)}</span>`;
         }
+    } else if (status === "reprovado" && produto.observacao_admin) {
+        subAvisoHtml = `<span class="validade-sub" style="color: #c62828;">Motivo: ${escaparHtml(produto.observacao_admin)}</span>`;
+    } else if (status === "pendente") {
+        subAvisoHtml = `<span class="validade-sub" style="color: #1565c0;">Na fila da administração</span>`;
     }
 
     const valorFormatado = new Intl.NumberFormat("pt-BR", {
@@ -191,35 +289,34 @@ function criarCardProduto(id, produto) {
         currency: "BRL"
     }).format(produto.valor || 0);
 
-    const motivo = status === "reprovado" && produto.observacao_admin
-        ? `<p class="obs-reprovado" style="color: #c62828; font-size: 13px; margin-top: 6px;"><strong>Motivo da reprovação:</strong> ${escaparHtml(produto.observacao_admin)}</p>`
-        : "";
-
-    const avisoPendente = status === "pendente"
-        ? `<p class="obs-pendente" style="color: #1565c0; font-size: 12px; margin-top: 4px;">Este produto está na fila de análise da administração.</p>`
-        : "";
-
-    card.innerHTML = `
-        <div class="imagem-produto">
-            <span>Sem foto</span>
-        </div>
-
-        <div class="informacoes-produto">
-            <span class="status-badge-card ${escaparHtml(classeBadge)}" style="display: inline-flex; align-items: center;">
+    tr.innerHTML = `
+        <td>
+            <div class="prod-cell-main">
+                <div class="prod-thumb-sm"><span>Foto</span></div>
+                <span class="prod-name-cell">${escaparHtml(produto.nome)}</span>
+            </div>
+        </td>
+        <td>
+            <span class="status-badge-card ${escaparHtml(classeBadge)}">
                 ${iconeBadge}${escaparHtml(textoBadge)}
             </span>
-            <h3>${escaparHtml(produto.nome)}</h3>
-            <p class="preco">${escaparHtml(valorFormatado)}</p>
-            <p class="estoque ${classeEstoque}">${escaparHtml(textoEstoque)}</p>
-            ${motivo}
-            ${avisoPendente}
-            ${avisoExpirado}
-        </div>
-
-        <div class="acoes">
-            <button type="button" class="btn-editar">Editar</button>
-            <button type="button" class="btn-excluir">Excluir</button>
-        </div>
+            ${subAvisoHtml}
+        </td>
+        <td>
+            <div class="prod-desc-cell" title="${escaparHtml(produto.descricao || "")}">
+                ${escaparHtml(produto.descricao || "Sem descrição")}
+            </div>
+        </td>
+        <td>
+            <span class="${classeEstoque}">${escaparHtml(textoEstoque)}</span>
+        </td>
+        <td class="prod-price-cell">${escaparHtml(valorFormatado)}</td>
+        <td class="text-right">
+            <div class="table-actions">
+                <button type="button" class="btn-link-action btn-editar">Editar</button>
+                <button type="button" class="btn-link-action btn-excluir">Excluir</button>
+            </div>
+        </td>
     `;
 
     if (produto.imagem) {
@@ -227,17 +324,16 @@ function criarCardProduto(id, produto) {
         img.src = `data:image/jpeg;base64,${produto.imagem}`;
         img.alt = produto.nome;
         img.loading = "lazy";
-        card.querySelector(".imagem-produto").replaceChildren(img);
+        tr.querySelector(".prod-thumb-sm").replaceChildren(img);
     }
 
-    card.querySelector(".btn-editar").addEventListener("click", () => abrirModalEdicao(id, produto));
-    card.querySelector(".btn-excluir").addEventListener("click", () => excluirProduto(id, produto.nome));
+    tr.querySelector(".btn-editar").addEventListener("click", () => abrirModalEdicao(id, produto));
+    tr.querySelector(".btn-excluir").addEventListener("click", () => excluirProduto(id, produto.nome));
 
-    return card;
+    return tr;
 }
 
 // ---------- FOTO PRINCIPAL ----------
-
 function mostrarPreviewCapa(base64) {
     previewFoto.replaceChildren();
 
@@ -261,12 +357,10 @@ campoFoto.addEventListener("change", async () => {
 
     try {
         const base64 = await prepararImagem(arquivo);
-
         if (base64.length > LIMITE_IMAGEM_BASE64) {
             mostrarToast("A foto ficou grande demais. Tente uma foto menor.", "erro");
             return;
         }
-
         capaBase64 = base64;
         mostrarPreviewCapa(capaBase64);
     } catch (erro) {
@@ -283,7 +377,6 @@ botaoRemoverFoto.addEventListener("click", () => {
 });
 
 // ---------- FOTOS DO LOTE (INSPEÇÃO) ----------
-
 function renderizarPreviewsInspecao() {
     containerPreviewsInspecao.replaceChildren();
 
@@ -342,7 +435,6 @@ campoMidiasInspecao.addEventListener("change", async () => {
 });
 
 // ---------- MODAL ----------
-
 function resetarCheckboxes() {
     if (checkMofo) checkMofo.checked = false;
     if (checkFuros) checkFuros.checked = false;
@@ -406,7 +498,6 @@ botaoFecharModal.addEventListener("click", fecharModal);
 modal.addEventListener("click", (e) => { if (e.target === modal) fecharModal(); });
 
 // ---------- SALVAR ----------
-
 function checklistMarcado() {
     return checkMofo.checked && checkFuros.checked && checkOdor.checked
         && checkTextura.checked && checkConsumo.checked;
@@ -534,7 +625,6 @@ formulario.addEventListener("submit", async (event) => {
 });
 
 // ---------- EXCLUSÃO ----------
-
 async function excluirProduto(id, nomeProduto) {
     const confirmou = await confirmarAcao("Excluir produto", `Deseja remover "${nomeProduto}"?`);
     if (!confirmou) return;
@@ -553,5 +643,168 @@ async function excluirProduto(id, nomeProduto) {
     } catch (erro) {
         console.error("Erro ao excluir produto:", erro);
         mostrarToast("Não foi possível excluir o produto.", "erro");
+    }
+}
+
+// =========================================================
+// 2. PEDIDOS RECEBIDOS (UNIFICADO NA ABA 2)
+// =========================================================
+async function carregarPedidos() {
+    gridPedidos.innerHTML = `<p class="empty-message">Carregando pedidos...</p>`;
+
+    try {
+        const pedidosRef = collection(db, "pedidos");
+        const consulta = query(pedidosRef, where("comerciante_id", "==", usuarioAtual.uid));
+        const resultado = await getDocs(consulta);
+
+        const docs = resultado.docs;
+        const pendentesCount = docs.filter(d => d.data().status === "aguardando_confirmacao").length;
+
+        // Atualiza contadores da Sidebar e dos KPIs
+        if (kpiTotalPedidos) {
+            kpiTotalPedidos.textContent = `${docs.length} ${docs.length === 1 ? "pedido" : "pedidos"}`;
+        }
+        if (kpiPedidosPendentes) {
+            kpiPedidosPendentes.textContent = `${pendentesCount} ${pendentesCount === 1 ? "pedido" : "pedidos"}`;
+        }
+        if (sidebarPedidosBadge) {
+            if (pendentesCount > 0) {
+                sidebarPedidosBadge.textContent = pendentesCount;
+                sidebarPedidosBadge.style.display = "inline-block";
+            } else {
+                sidebarPedidosBadge.style.display = "none";
+            }
+        }
+
+        if (resultado.empty) {
+            gridPedidos.innerHTML = `<p class="empty-message">Você ainda não recebeu nenhum pedido.</p>`;
+            return;
+        }
+
+        const pedidosOrdenados = docs.sort((a, b) => {
+            const dataA = a.data().data_hora_pedido?.toDate?.() || new Date(0);
+            const dataB = b.data().data_hora_pedido?.toDate?.() || new Date(0);
+            return dataB - dataA;
+        });
+
+        gridPedidos.innerHTML = "";
+
+        for (const docSnap of pedidosOrdenados) {
+            const pedido = docSnap.data();
+            const nomeCliente = pedido.cliente_nome || "Cliente";
+
+            const card = criarCardPedido(docSnap.id, pedido, nomeCliente);
+            gridPedidos.appendChild(card);
+        }
+
+    } catch (erro) {
+        console.error("Erro ao carregar pedidos:", erro);
+        gridPedidos.innerHTML = `<p class="empty-message">Não foi possível carregar os pedidos.</p>`;
+    }
+}
+
+function criarCardPedido(id, pedido, nomeCliente) {
+    const statusAtual = STATUS_PEDIDO_INFO[pedido.status] || STATUS_PEDIDO_INFO.aguardando_confirmacao;
+
+    const dataFormatada = pedido.data_hora_pedido?.toDate
+        ? pedido.data_hora_pedido.toDate().toLocaleString("pt-BR", {
+            day: "2-digit", month: "2-digit", year: "numeric",
+            hour: "2-digit", minute: "2-digit"
+          })
+        : "";
+
+    const itensHtml = (pedido.itens || []).map((item) => {
+        const preco = Number(item.preco || item.valor || 0);
+        const subtotal = (preco * item.quantidade).toFixed(2).replace(".", ",");
+        return `<li><span>${item.quantidade}x ${escaparHtml(item.nome)}</span><span>R$ ${subtotal}</span></li>`;
+    }).join("");
+
+    const card = document.createElement("div");
+    card.className = "card-pedido";
+
+    const podeEditar = pedido.status === "aguardando_confirmacao" || pedido.status === "preparo";
+
+    card.innerHTML = `
+        <div class="card-pedido-topo">
+            <div>
+                <div class="cliente-nome">${escaparHtml(nomeCliente)}</div>
+                <div class="pedido-data">${dataFormatada}</div>
+            </div>
+            <span class="status-badge ${statusAtual.classe}">${statusAtual.texto}</span>
+        </div>
+
+        <div class="card-pedido-itens">
+            Itens do pedido:
+            <ul>${itensHtml}</ul>
+        </div>
+
+        <div class="pedido-total">
+            <span>Total</span>
+            <span>R$ ${Number(pedido.valor_total || 0).toFixed(2).replace(".", ",")}</span>
+        </div>
+
+        ${podeEditar ? `
+        <div class="status-controle">
+            <label for="status-${id}">Status do pedido</label>
+            <select class="select-status" id="status-${id}">
+                <option value="aguardando_confirmacao" ${pedido.status === "aguardando_confirmacao" ? "selected" : ""}>Aguardando confirmação</option>
+                <option value="preparo" ${pedido.status === "preparo" ? "selected" : ""}>Em preparo</option>
+            </select>
+        </div>
+        ${pedido.status === "preparo" ? `
+        <p class="codigo-retirada">
+            Código de retirada: <strong class="valor-codigo">...</strong>
+        </p>
+        ` : ""}
+        ` : `
+        <p style="font-size:13px; color:#888888;">Este pedido já está com o entregador.</p>
+        `}
+    `;
+
+    const select = card.querySelector(".select-status");
+    if (select) {
+        select.addEventListener("change", (evento) => {
+            atualizarStatusPedido(id, evento.target.value, card);
+        });
+    }
+
+    const elementoCodigo = card.querySelector(".valor-codigo");
+    if (elementoCodigo) {
+        getDoc(doc(db, "pedidos", id, "privado", "codigo"))
+            .then((snap) => {
+                elementoCodigo.textContent = snap.exists() ? snap.data().codigo : (pedido.codigo_retirada || "indisponível");
+            })
+            .catch(() => {
+                elementoCodigo.textContent = pedido.codigo_retirada || "indisponível";
+            });
+    }
+
+    return card;
+}
+
+async function atualizarStatusPedido(pedidoId, novoStatus, card) {
+    try {
+        const refPedido = doc(db, "pedidos", pedidoId);
+        const refCodigo = doc(db, "pedidos", pedidoId, "privado", "codigo");
+        const lote = writeBatch(db);
+
+        lote.update(refPedido, { status: novoStatus });
+
+        if (novoStatus === "preparo") {
+            const codigoExistente = await getDoc(refCodigo);
+            if (!codigoExistente.exists()) {
+                lote.set(refCodigo, { codigo: gerarCodigo() });
+            }
+        }
+
+        await lote.commit();
+        mostrarToast("Status do pedido atualizado!", "sucesso");
+
+        // Recarrega pedidos para atualizar o card e os contadores da sidebar/KPIs
+        await carregarPedidos();
+
+    } catch (erro) {
+        console.error("Erro ao atualizar status:", erro);
+        mostrarToast("Não foi possível atualizar o status. Tente novamente.", "erro");
     }
 }

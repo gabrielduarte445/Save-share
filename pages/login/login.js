@@ -145,7 +145,8 @@ formRecuperar.addEventListener("submit", async (e) => {
 function destinoDoTipo(tipo) {
     if (tipo === "admin") return "../../admin/admin.html";
     if (tipo === "entregador") return "../../public/pedidos_disponiveis.html";
-    return "../../public/home.html";
+    if (tipo === "comerciante") return"../../public/meusprodutos.html";
+    if (tipo ==="cliente") return "../../public/home.html"
 }
 
 function aplicarPersistencia() {
