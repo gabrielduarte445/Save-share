@@ -27,23 +27,18 @@ const btnMinhaPosicao = document.getElementById("btn-minha-posicao");
 const nomeElemento = document.getElementById("user-name");
 const statusLocalizacaoElemento = document.getElementById("subtitulo-texto");
 
+const badgeContagemAtivas = document.getElementById("badge-contagem-ativas");
+const badgeContagemDisponiveis = document.getElementById("badge-contagem-disponiveis");
+
 const COR_DISPONIVEL = "#2e7d32";
 const COR_ENTREGA = "#1565c0";
 const CENTRO_PADRAO = [-12.9714, -38.5014]; // Salvador
-
-// Ícones SVG reutilizáveis
-const ICONE_LOJA = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px; color: #217738;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>`;
-
-const ICONE_CASA = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px; color: #1565c0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
-
-const ICONE_PIN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px; color: #1565c0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
 
 const { usuario, dados } = await protegerPagina({ tipos: ["entregador"] });
 
 const usuarioAtual = usuario;
 const cacheLojas = new Map();
 
-// Preenche o nome do entregador no cabeçalho
 if (nomeElemento) {
     nomeElemento.textContent = dados?.nome || "Entregador";
 }
@@ -69,10 +64,10 @@ let temporizadorEnquadrar = null;
 
 function enquadrarMapa() {
     clearTimeout(temporizadorEnquadrar);
-    
+
     temporizadorEnquadrar = setTimeout(() => {
         const marcadoresValidos = [];
-        
+
         [camadaDisponiveis, camadaEntregas, camadaMinhaPosicao].forEach((camada) => {
             camada.eachLayer((layer) => {
                 if (layer && typeof layer.getLatLng === 'function') {
@@ -121,7 +116,7 @@ async function localizarEntregador(exibirToastSucesso = false) {
     camadaMinhaPosicao.clearLayers();
 
     if (statusLocalizacaoElemento) {
-        statusLocalizacaoElemento.textContent = "Localização ativa • Online para entregas";
+        statusLocalizacaoElemento.textContent = "Disponível para entregas • Localização ativa";
     }
 
     L.circleMarker([posicao.lat, posicao.lng], {
@@ -189,7 +184,7 @@ async function posicionarPedido(pedidoId, enderecoParaGeocodificar, card, camada
         const alvoDistancia = card.querySelector(".pedido-distancia");
 
         if (!ponto) {
-            if (alvoDistancia) alvoDistancia.textContent = "Não consegui localizar este endereço no mapa.";
+            if (alvoDistancia) alvoDistancia.textContent = "Localização aproximada indisponível no mapa.";
             return;
         }
 
@@ -256,7 +251,7 @@ const valorFormatado = (pedido) => Number(pedido.valor_total || 0).toFixed(2).re
 let tokenDisponiveis = 0;
 let tokenEntregas = 0;
 
-// ---------- PEDIDOS DISPONÍVEIS ----------
+// ---------- PEDIDOS DISPONÍVEIS (COLUNA DIREITA) ----------
 
 function escutarDisponiveis() {
     const consulta = query(
@@ -269,6 +264,10 @@ function escutarDisponiveis() {
         const token = ++tokenDisponiveis;
         camadaDisponiveis.clearLayers();
 
+        if (badgeContagemDisponiveis) {
+            badgeContagemDisponiveis.textContent = `${resultado.size} ${resultado.size === 1 ? "disponível" : "disponíveis"}`;
+        }
+
         if (resultado.empty) {
             if (listaDisponiveis) listaDisponiveis.innerHTML = `<p class="empty-message">Nenhum pedido disponível no momento.</p>`;
             return;
@@ -279,19 +278,46 @@ function escutarDisponiveis() {
         for (const docSnap of resultado.docs) {
             const pedido = docSnap.data();
             const dadosLoja = await obterDadosLoja(pedido.comerciante_id);
+            const codigoCurto = docSnap.id.slice(-4).toUpperCase();
 
             const card = document.createElement("div");
             card.className = "card-pedido";
             card.dataset.pedidoId = docSnap.id;
             card.innerHTML = `
-                <p class="pedido-valor">R$ ${valorFormatado(pedido)}</p>
-                <p class="pedido-endereco">${ICONE_LOJA}<strong>Retirada (Loja):</strong> ${escaparHtml(dadosLoja.nome)}<br>${textoEndereco(dadosLoja.endereco)}</p>
-                <p class="pedido-endereco">${ICONE_CASA}<strong>Entrega (Cliente):</strong> ${textoEndereco(pedido.endereco_snapshot)}</p>
+                <div class="card-pedido-top">
+                    <span class="pedido-tag-id">Pedido #${codigoCurto}</span>
+                    <span class="pedido-valor-pill">R$ ${valorFormatado(pedido)}</span>
+                </div>
+
+                <div class="route-steps">
+                    <div class="route-step">
+                        <span class="step-number step-green">1</span>
+                        <div class="step-content">
+                            <span class="step-label">Origem (Comerciante)</span>
+                            <p class="step-title">${escaparHtml(dadosLoja.nome)}</p>
+                            <p class="step-sub">${textoEndereco(dadosLoja.endereco)}</p>
+                        </div>
+                    </div>
+
+                    <div class="route-step">
+                        <span class="step-number step-gray">2</span>
+                        <div class="step-content">
+                            <span class="step-label">Destino (Consumidor)</span>
+                            <p class="step-title">${textoEndereco(pedido.endereco_snapshot)}</p>
+                            <p class="step-sub">Itens: ${textoItens(pedido)}</p>
+                        </div>
+                    </div>
+                </div>
+
                 <p class="pedido-distancia">Localizando no mapa...</p>
-                <p class="pedido-itens">${textoItens(pedido)}</p>
-                <button type="button" class="btn-ver-mapa" hidden>Ver loja no mapa</button>
-                <input type="text" class="input-codigo" placeholder="Código da loja (6 dígitos)" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false">
-                <button type="button" class="btn-pegar-pedido">Confirmar retirada</button>
+
+                <div class="card-actions-area">
+                    <input type="text" class="input-codigo" placeholder="Código da loja (6 dígitos)" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                    <div class="card-buttons-row">
+                        <button type="button" class="btn-card-secondary btn-ver-mapa" hidden>Ver no mapa</button>
+                        <button type="button" class="btn-card-primary btn-pegar-pedido">Confirmar Retirada</button>
+                    </div>
+                </div>
             `;
 
             card.querySelector(".btn-pegar-pedido").addEventListener("click", () => {
@@ -329,7 +355,7 @@ async function pegarPedido(pedidoId, codigoDigitado, codigoRetiradaEsperado) {
             codigo_retirada_informado: codigoDigitado
         });
 
-        mostrarToast("Retirada confirmada!", "sucesso");
+        mostrarToast("Retirada confirmada! Pedido movido para Entrega Ativa.", "sucesso");
 
     } catch (erro) {
         console.error("Erro ao pegar pedido:", erro);
@@ -337,7 +363,7 @@ async function pegarPedido(pedidoId, codigoDigitado, codigoRetiradaEsperado) {
     }
 }
 
-// ---------- MINHAS ENTREGAS ----------
+// ---------- MINHAS ENTREGAS EM ANDAMENTO (COLUNA ESQUERDA) ----------
 
 function escutarMinhasEntregas() {
     const consulta = query(
@@ -350,8 +376,12 @@ function escutarMinhasEntregas() {
         const token = ++tokenEntregas;
         camadaEntregas.clearLayers();
 
+        if (badgeContagemAtivas) {
+            badgeContagemAtivas.textContent = `${resultado.size} em andamento`;
+        }
+
         if (resultado.empty) {
-            if (listaMinhasEntregas) listaMinhasEntregas.innerHTML = `<p class="empty-message">Você não tem entregas em andamento.</p>`;
+            if (listaMinhasEntregas) listaMinhasEntregas.innerHTML = `<p class="empty-message">Você não tem entregas em andamento no momento.</p>`;
             return;
         }
 
@@ -360,20 +390,47 @@ function escutarMinhasEntregas() {
         for (const docSnap of resultado.docs) {
             const pedido = docSnap.data();
             const dadosLoja = await obterDadosLoja(pedido.comerciante_id);
+            const codigoCurto = docSnap.id.slice(-4).toUpperCase();
 
             const card = document.createElement("div");
             card.className = "card-pedido";
             card.dataset.pedidoId = docSnap.id;
             card.innerHTML = `
-                <p class="pedido-valor">R$ ${valorFormatado(pedido)}</p>
-                <p class="pedido-endereco">${ICONE_PIN}<strong>Entregar em:</strong> ${textoEndereco(pedido.endereco_snapshot)}</p>
-                <p class="pedido-endereco" style="font-size:12px; color:#777;">Retirado em: ${escaparHtml(dadosLoja.nome)}</p>
-                <p class="pedido-distancia">Localizando no mapa...</p>
-                <p class="pedido-itens">${textoItens(pedido)}</p>
-                <button type="button" class="btn-ver-mapa" hidden>Ver no mapa</button>
-                <a class="link-rota" target="_blank" rel="noopener noreferrer" hidden>Abrir rota no Google Maps</a>
-                <input type="text" class="input-codigo" placeholder="Código do cliente (6 dígitos)" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false">
-                <button type="button" class="btn-entregue">Confirmar entrega</button>
+                <div class="card-pedido-top">
+                    <span class="pedido-tag-id">Entrega Ativa — Pedido #${codigoCurto}</span>
+                    <span class="pedido-valor-pill">R$ ${valorFormatado(pedido)}</span>
+                </div>
+
+                <div class="route-steps">
+                    <div class="route-step">
+                        <span class="step-number step-green">1</span>
+                        <div class="step-content">
+                            <span class="step-label">Ponto de Coleta (Concluído)</span>
+                            <p class="step-title">${escaparHtml(dadosLoja.nome)}</p>
+                            <p class="step-sub">Itens: ${textoItens(pedido)}</p>
+                        </div>
+                    </div>
+
+                    <div class="route-step">
+                        <span class="step-number step-gray">2</span>
+                        <div class="step-content">
+                            <span class="step-label">Destino de Entrega (Consumidor)</span>
+                            <p class="step-title">${textoEndereco(pedido.endereco_snapshot)}</p>
+                            ${pedido.cliente_nome ? `<p class="step-sub">Destinatário: ${escaparHtml(pedido.cliente_nome)}</p>` : ""}
+                        </div>
+                    </div>
+                </div>
+
+                <p class="pedido-distancia">Localizando destino no mapa...</p>
+
+                <div class="card-actions-area">
+                    <input type="text" class="input-codigo" placeholder="Código do cliente (6 dígitos)" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                    <div class="card-buttons-row">
+                        <button type="button" class="btn-card-secondary btn-ver-mapa" hidden>Ver no mapa</button>
+                        <a class="btn-card-secondary link-rota" target="_blank" rel="noopener noreferrer" hidden>Abrir Rota</a>
+                        <button type="button" class="btn-card-primary btn-entregue">Finalizar Entrega</button>
+                    </div>
+                </div>
             `;
 
             card.querySelector(".btn-entregue").addEventListener("click", () => {
